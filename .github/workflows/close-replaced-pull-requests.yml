@@ -1,0 +1,36 @@
+name: Close replaced pull requests
+
+# A merged pull request whose body says "Replaces #N" or "Supersedes #N" closes each pull request it
+# names that is still open. Repositories call this workflow from their own `pull_request_target`
+# workflow. It reads the body only through the environment and never checks out pull request code.
+on:
+  workflow_call:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Close the pull requests this one replaces
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          refs=$(printf '%s' "$BODY" | grep -oiE '\b(replaces|supersedes)[[:space:]]+#[0-9]+' | grep -oE '[0-9]+$' | sort -un || true)
+          for n in $refs; do
+            [ "$n" = "$NUMBER" ] && continue
+            state=$(gh api "repos/$REPO/pulls/$n" --jq .state 2>/dev/null || echo missing)
+            [ "$state" = open ] || continue
+            gh api "repos/$REPO/issues/$n/comments" -f body="Replaced by #$NUMBER, which merged." --silent
+            gh api -X PATCH "repos/$REPO/pulls/$n" -f state=closed --silent
+            echo "Closed #$n"
+          done
