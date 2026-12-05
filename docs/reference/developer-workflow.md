@@ -14,6 +14,18 @@ Git configuration that disables the shared hooks, including a worktree override.
 requires GitHub or Cloudflare authentication. Optional integration configuration is reported as a
 warning; it does not prevent page development. Production checks use `--production` explicitly.
 
+## Before starting a change
+
+Fetch `main` and read the open pull requests and the pull requests merged in the last few weeks.
+When the work is already on `main` or in an open pull request, stop and report it instead of redoing
+it. Notes, threads and branches go stale; `main` and GitHub are the record.
+
+To change an open pull request, push to its branch. When you cannot push to that branch, open the
+replacement with `Replaces #N` in its body: the contribution helper closes #N with a link as soon as
+the replacement exists, and the `Close replaced pull requests` workflow closes any that remain when
+the replacement merges. On a repository that only allows rebase merges, update a branch by rebasing
+it onto `main` and keep a linear series of logical commits; do not squash them into one.
+
 ## Validation and contribution
 
 Run `pnpm check` before sharing changes. It includes standard integrity and repository contract
