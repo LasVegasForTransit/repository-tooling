@@ -25,16 +25,15 @@ to the tag `v<version>`. `pnpm check` fails when any of these disagree.
 
 Commit with `chore(tooling): release v0.3.0`.
 
-## 2. Tag and push
+## 2. Merge the release commit
 
-```bash
-git tag v0.3.0
-git push origin main v0.3.0
-```
-
-Create the GitHub release from the tag with `gh release create v0.3.0 --generate-notes`, then edit
-the notes so the first line says what changes for a repository that updates. The release notes page
+Open the release commit as a pull request and merge it. The release notes page
 `docs/reference/release-<version>.md` belongs in the release commit; `pnpm check` fails without it.
+
+When the commit reaches `main`, the `Release` workflow tags it `v<version>`, creates the GitHub
+release from the notes page, and runs `Publish packages` for the tag. Nobody pushes a tag or starts
+a publish by hand. If the workflow fails, fix the cause and run `Publish packages` with the tag from
+the Actions tab; a tag that already exists is never re-created.
 
 Nothing else is needed to roll the release out. Every repository runs its own `Standard update`
 workflow each day. When it finds a release newer than the one in `.lvbt/web-platform.json`, it opens
@@ -66,9 +65,9 @@ enforces it, so every repository sees the warning in its own checks first.
 
 ## 3. Publish to GitHub Packages
 
-Trigger the `Publish packages` workflow with the release tag. It publishes every `packages/*` to
-`npm.pkg.github.com` under the `@lasvegasfortransit` scope. Contributors authenticate their local
-pnpm configuration to GitHub Packages; CI uses its repository token.
+The `Release` workflow publishes every `packages/*` to `npm.pkg.github.com` under the
+`@lasvegasfortransit` scope. Contributors authenticate their local pnpm configuration to GitHub
+Packages; CI uses its repository token.
 
 ## 4. Watch the repositories update
 
