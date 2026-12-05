@@ -319,3 +319,60 @@ test('invalid automation labels cannot create arbitrary issue classifications', 
   assert.equal(result.status, 2);
   assert.match(result.stderr, /audit check/i);
 });
+
+const replacementBody = `# TL;DR
+
+Returning staff land on the page they asked for.
+
+# Overview of Changes
+
+Replaces #192 and supersedes #193, which went stale on branches this session cannot push.
+
+# Follow-ups
+`;
+
+test('a replacement pull request previews the pull requests it closes', async () => {
+  const file = await bodyFile(replacementBody);
+  const result = run([
+    'pr',
+    '--title',
+    'fix: return staff to their page',
+    '--body-file',
+    file,
+    '--dry-run',
+    '--json',
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).replaces, [192, 193]);
+});
+
+test('creating a replacement closes each open original with a link', async () => {
+  const file = await bodyFile(replacementBody);
+  const directory = await mkdtemp(path.join(scratch, 'gh-log-'));
+  const log = path.join(directory, 'calls.log');
+  const body = JSON.stringify(replacementBody);
+  const bin = await fakeGh(`
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(process.env.FAKE_GH_LOG, args.join(' ') + '\\n');
+const url = 'https://github.com/LasVegasForTransit/example/pull/230';
+if (args[1] === 'create') console.log(url);
+else if (args[1] === 'view' && args[2] === url)
+  console.log(JSON.stringify({ number: 230, title: 'fix: return staff to their page', body: ${body}, url }));
+else if (args[1] === 'view') console.log(args[2] === '192' ? 'OPEN' : 'CLOSED');
+`);
+  const git = await mkdtemp(path.join(scratch, 'fake-git-'));
+  await writeFile(
+    path.join(git, 'git'),
+    `#!/usr/bin/env node\nconst a = process.argv.slice(2).join(' ');\nconsole.log(a === 'branch --show-current' ? 'claude/replacement' : a.startsWith('rev-list') ? '0' : 'abc');\n`,
+    { mode: 0o755 },
+  );
+  const result = run(['pr', '--title', 'fix: return staff to their page', '--body-file', file], {
+    PATH: `${bin}:${git}:${process.env.PATH}`,
+    FAKE_GH_LOG: log,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const calls = await readFile(log, 'utf8');
+  assert.match(calls, /^pr close 192 --comment Replaced by #230\.$/m);
+  assert.doesNotMatch(calls, /pr close 193/);
+});
