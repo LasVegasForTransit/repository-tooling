@@ -1,0 +1,76 @@
+# Merging a release commit is the release: this tags it, creates the GitHub release from its notes
+# page, and publishes the packages. No one pushes tags or runs Publish packages by hand.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Find an untagged release commit
+        id: find
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already tagged."
+            exit 0
+          fi
+          subject="chore(tooling): release $tag"
+          sha=$(git log --format='%H %s' | awk -v s="$subject" '{h=$1; $1=""; sub(/^ /,"")} $0==s {print h; exit}')
+          if [ -z "$sha" ]; then
+            echo "No \"$subject\" commit on main; nothing to release."
+            exit 0
+          fi
+          notes="docs/reference/release-${version//./-}.md"
+          git show "$sha:$notes" > "$RUNNER_TEMP/notes.md"
+          {
+            echo "tag=$tag"
+            echo "sha=$sha"
+            echo "notes=$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag and GitHub release
+        if: steps.find.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.find.outputs.tag }}
+          SHA: ${{ steps.find.outputs.sha }}
+          NOTES: ${{ steps.find.outputs.notes }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "Repository tooling ${TAG#v}" --notes-file "$NOTES"
+
+  publish:
+    name: Publish
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
