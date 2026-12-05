@@ -40,7 +40,8 @@ jobs:
             exit 0
           fi
           subject="chore(tooling): release $tag"
-          sha=$(git log --format='%H %s' | awk -v s="$subject" '{h=$1; $1=""; sub(/^ /,"")} $0==s {print h; exit}')
+          # Read the whole log: exiting early would end git log with SIGPIPE under pipefail.
+          sha=$(git log --format='%H%x09%s' | awk -F '\t' -v s="$subject" '$2 == s && !f {print $1; f = 1}')
           if [ -z "$sha" ]; then
             echo "No \"$subject\" commit on main; nothing to release."
             exit 0
