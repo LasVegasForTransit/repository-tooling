@@ -26,8 +26,10 @@ Commit scopes are optional. The repository's [`.lvbt/commit-scopes.txt`](.lvbt/c
 file is the complete list of durable boundaries for this repository. Do not invent a scope for a
 feature, file, or task; omit it when the change crosses boundaries.
 
-Nothing is published or tagged from this repository without the maintainer's explicit approval.
-`Publish packages` runs only by hand. Every repository's daily `Standard update` workflow picks up a
-new release tag and opens an update pull request in that repository, using only that workflow's own
-token. A patch release's pull request merges itself; a minor release's waits for a maintainer. A new
-rule warns for at least one minor release before it fails.
+Merging a release commit (`chore(tooling): release v<version>`) to `main` is the release: the
+`Release` workflow tags it, creates the GitHub release, and publishes the packages. Open a release
+pull request only when the maintainer asked for a release; never push tags or start a publish by
+hand. Every repository's daily `Standard update` workflow picks up a new release tag and opens an
+update pull request in that repository, using only that workflow's own token. A patch release's pull
+request merges itself; a minor release's waits for a maintainer. A new rule warns for at least one
+minor release before it fails.
