@@ -1,11 +1,12 @@
 name: Close replaced pull requests
 
 # A merged pull request whose body says "Replaces #N" or "Supersedes #N" closes each pull request it
-# names that is still open. Repositories call this workflow from their own `pull_request_target`
-# workflow. It reads the body only through the environment and never checks out pull request code.
+# names that is still open. Repositories call this workflow from their own workflow on
+# `pull_request` `closed`; GitHub blocks `pull_request_target` on public repositories by default.
+# It reads the body only through the environment and never checks out pull request code.
 on:
   workflow_call:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -13,7 +14,10 @@ permissions:
 
 jobs:
   close:
-    if: github.event.pull_request.merged == true
+    # A fork's pull request event gets a read-only token, so only same-repository merges close others.
+    if:
+      github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name ==
+      github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
