@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { scalarSection } from '../packages/cli/src/lib/check/workspace-policy.mjs';
@@ -279,8 +279,15 @@ test('preflight names the fix for every failing check and passes once they are d
   packageJson.packageManager = `pnpm@${spawnSync('pnpm', ['--version'], { encoding: 'utf8' }).stdout.trim()}`;
   packageJson.engines = { node: `>=${process.versions.node}` };
   await writeFile(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`);
+  // The scanner check reads this machine too; a reviewed-version stub keeps the test about preflight.
+  const bin = path.join(repository, '.preflight-bin');
+  await mkdir(bin);
+  const scanner = path.join(bin, 'gitleaks');
+  await writeFile(scanner, `#!${process.execPath}\nconsole.log('8.30.1');\n`);
+  await chmod(scanner, 0o755);
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
   const run = () =>
-    spawnSync(process.execPath, [cli, 'preflight'], { cwd: repository, encoding: 'utf8' });
+    spawnSync(process.execPath, [cli, 'preflight'], { cwd: repository, encoding: 'utf8', env });
 
   const before = run();
   assert.equal(before.status, 1);
