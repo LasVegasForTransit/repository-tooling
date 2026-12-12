@@ -95,7 +95,10 @@ jobs:
       - name: Provide verified static assets to trusted acceptance tests
         run: cp -R "$RUNNER_TEMP/pr-preview/dist" "$ACCEPTANCE_DIRECTORY/dist"
       - name: Install acceptance browser from main
-        run: pnpm --dir "$ACCEPTANCE_DIRECTORY" exec playwright install --with-deps chromium
+        run: |
+          # Products that drive the browser through playwright-core have no playwright bin.
+          if pnpm --dir "$ACCEPTANCE_DIRECTORY" exec playwright --version >/dev/null 2>&1; then cli=playwright; else cli=playwright-core; fi
+          pnpm --dir "$ACCEPTANCE_DIRECTORY" exec "$cli" install --with-deps chromium
       - name: Verify protected preview with trusted acceptance tools
         env:
           PREVIEW_URL: ${{ steps.upload.outputs.url }}

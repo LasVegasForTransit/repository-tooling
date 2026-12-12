@@ -54,7 +54,10 @@ jobs:
         uses: ./.github/actions/setup-node-pnpm
       - name: Install product audit browser
         if: inputs.browser-directory != ''
-        run: pnpm --dir "$BROWSER_DIRECTORY" exec playwright install --with-deps chromium
+        run: |
+          # Products that drive the browser through playwright-core have no playwright bin.
+          if pnpm --dir "$BROWSER_DIRECTORY" exec playwright --version >/dev/null 2>&1; then cli=playwright; else cli=playwright-core; fi
+          pnpm --dir "$BROWSER_DIRECTORY" exec "$cli" install --with-deps chromium
       - name: Build local audit inputs
         if: inputs.build
         run: pnpm build
