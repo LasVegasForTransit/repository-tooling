@@ -41,6 +41,8 @@ jobs:
       LVBT_WORKERS_DEV_SUBDOMAIN: ${{ vars.LVBT_WORKERS_DEV_SUBDOMAIN }}
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCESS_API_TOKEN: ${{ secrets.CLOUDFLARE_ACCESS_API_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     outputs:
       commit: ${{ steps.source.outputs.commit }}
@@ -54,9 +56,15 @@ jobs:
       - name: Setup Node + pnpm
         id: setup
         uses: ./.github/actions/setup-node-pnpm
+      - name: Open staging Access for this run
+        if: inputs.run-id == ''
+        run: pnpm exec lvbt release access open --state-file "$RUNNER_TEMP/lvbt-access-token"
       - name: Resolve current preview or explicit release and validate provenance
         id: source
         env:
           SOURCE_RUN_ID: ${{ inputs.run-id }}
         run: >-
           pnpm exec lvbt release source --repository "$GITHUB_REPOSITORY" --run-id "$SOURCE_RUN_ID"
+      - name: Delete this run's staging Access token
+        if: always() && steps.setup.outcome == 'success'
+        run: pnpm exec lvbt release access close --state-file "$RUNNER_TEMP/lvbt-access-token"

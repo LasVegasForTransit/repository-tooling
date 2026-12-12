@@ -103,6 +103,7 @@ jobs:
         secrets.CLOUDFLARE_WORKERS_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      CLOUDFLARE_ACCESS_API_TOKEN: ${{ secrets.CLOUDFLARE_ACCESS_API_TOKEN }}
       EXPECTED_PRODUCTION_VERSION: ${{ inputs.expected-version }}
       TARGET: ${{ inputs.target }}
       APP_DIRECTORY: ${{ inputs.app-directory }}
@@ -123,6 +124,9 @@ jobs:
       - name: Setup Node + pnpm
         id: setup
         uses: ./.github/actions/setup-node-pnpm
+      - name: Open staging Access for this run
+        if: inputs.target == 'preview' && inputs.publication-mode == 'named-staging'
+        run: pnpm exec lvbt release access open --state-file "$RUNNER_TEMP/lvbt-access-token"
       - name: Record current production identity
         if: inputs.target == 'production'
         run: >-
@@ -258,6 +262,10 @@ jobs:
           path: ${{ runner.temp }}/publication/
           if-no-files-found: warn
           retention-days: 90
+      - name: Delete this run's staging Access token
+        if: always() && steps.setup.outcome == 'success'
+        run: pnpm exec lvbt release access close --state-file "$RUNNER_TEMP/lvbt-access-token"
+
   named-candidate:
     name: Verify named release candidate
     if: >-
@@ -289,6 +297,7 @@ jobs:
         secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      CLOUDFLARE_ACCESS_API_TOKEN: ${{ secrets.CLOUDFLARE_ACCESS_API_TOKEN }}
       TARGET: preview
       APP_DIRECTORY: ${{ inputs.app-directory }}
       SMOKE_SCRIPT: ${{ inputs.smoke-script }}
@@ -308,6 +317,8 @@ jobs:
       - name: Setup Node + pnpm
         id: setup
         uses: ./.github/actions/setup-node-pnpm
+      - name: Open staging Access for this run
+        run: pnpm exec lvbt release access open --state-file "$RUNNER_TEMP/lvbt-access-token"
       - name: Download selected immutable release
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -388,6 +399,10 @@ jobs:
           path: ${{ runner.temp }}/candidate-proof/candidate.json
           if-no-files-found: error
           retention-days: 90
+      - name: Delete this run's staging Access token
+        if: always() && steps.setup.outcome == 'success'
+        run: pnpm exec lvbt release access close --state-file "$RUNNER_TEMP/lvbt-access-token"
+
   named-production:
     name: Activate accepted named release
     needs: named-candidate
