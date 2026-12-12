@@ -39,8 +39,9 @@ Merge these by hand, keeping what the repository already has:
 
 - `.claude/settings.json`: the `lvbt` marketplace entry and `enabledPlugins`
 - `.github/workflows/ci.yml`: a job named `Validate` that runs `pnpm check`, triggered on
-  `pull_request` and `merge_group` with
+  `pull_request` and `workflow_call` with
   `cancel-in-progress: ${{ github.event_name != 'merge_group' }}`
+- `.github/workflows/merge-queue.yml`: copy it unchanged; it is the merge queue's `Validate`
 - `AGENTS.md`: the standard paragraphs above your own
 
 Point each package's `eslint.config.js`, `tsconfig.json`, and `vitest.config.ts` at the shared
