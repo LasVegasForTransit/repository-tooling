@@ -46,13 +46,10 @@ maps the separate credential without replacing the publisher's token. See
 
 Workers implementing Durable Objects cannot use version URLs. Declare
 `publicationMode: "named-staging"` to deploy the saved artifact to the configured protected preview
-Worker for acceptance. Anonymous Access denial is required before staging deployment, unless the
-repository sets `previewProtection: "public"`. A public staging origin still serves only its
-reviewed Worker and stays unindexed, and verification sends no Access credentials. Choose it only
-where previews are already public, so staging exposes nothing new. The preview Worker has separate
-D1 and Durable Object namespaces, and preview cron schedules remain disabled. Production activation
-deploys the same saved bytes and settings, preserving its declared Durable Object class and
-namespace identity.
+Worker for acceptance. Anonymous Access denial is required before staging deployment. The preview
+Worker has separate D1 and Durable Object namespaces, and preview cron schedules remain disabled.
+Production activation deploys the same saved bytes and settings, preserving its declared Durable
+Object class and namespace identity.
 
 Named deployments update Worker code and bindings without managing custom-domain routes. Existing
 route mappings stay attached to their Workers, so a release does not need zone write access or
