@@ -30,9 +30,14 @@ Merging a release commit (`chore(tooling): release v<version>`) to `main` is the
 `Release` workflow tags it, creates the GitHub release, and publishes the packages. Open a release
 pull request only when the maintainer asked for a release; never push tags or start a publish by
 hand. Every repository's daily `Standard update` workflow picks up a new release tag and opens an
-update pull request in that repository, using only that workflow's own token. A patch release's pull
-request merges itself; a minor release's waits for a maintainer. A new rule warns for at least one
-minor release before it fails.
+update pull request in that repository, using only that workflow's own token, within 15 minutes of
+the tag. Every update pull request merges itself once `Validate` passes. A new rule warns for at
+least one minor release before it fails.
+
+Ship a consumer-facing change and its release in one pull request: make the
+`chore(tooling): release v<version>` commit the pull request's last commit, so merging it releases.
+A separate release pull request is only needed when the release must pin a commit that does not
+exist until the change merges.
 
 ## Shared resource policy
 
