@@ -7,7 +7,10 @@ available locally and validation remains network-free.
 
 ## Before you start
 
-- The change is merged to `main` and CI is green.
+- The release commit goes in the same pull request as the change it releases, as its last commit.
+  Merging that pull request is the release. Open a separate release pull request only when the
+  release must pin a commit that exists only after the change merges, such as a reusable workflow
+  the examples call by SHA.
 - The standard passes its consumer validation in every repository that it affects.
 - The version still names the latest published release. Development commits do not advance it and do
   not receive sequential prerelease tags.
@@ -27,7 +30,7 @@ Commit with `chore(tooling): release v0.3.0`.
 
 ## 2. Merge the release commit
 
-Open the release commit as a pull request and merge it. The release notes page
+Merge the pull request that carries the release commit. The release notes page
 `docs/reference/release-<version>.md` belongs in the release commit; `pnpm check` fails without it.
 
 When the commit reaches `main`, the `Release` workflow tags it `v<version>`, creates the GitHub
@@ -36,9 +39,9 @@ a publish by hand. If the workflow fails, fix the cause and run `Publish package
 the Actions tab; a tag that already exists is never re-created.
 
 Nothing else is needed to roll the release out. Every repository runs its own `Standard update`
-workflow each day. When it finds a release newer than the one in `.lvbt/web-platform.json`, it opens
-one pull request on the branch `automation/repository-standard-<tag>`, using only that workflow's
-own token:
+workflow every 15 minutes. When it finds a release newer than the one in `.lvbt/web-platform.json`
+and no update pull request is open for it, it opens one pull request on the branch
+`automation/repository-standard-<tag>`, using only that workflow's own token:
 
 - A template repository is regenerated from its example (`examples/basic` for
   [LasVegasForTransit/template-basic](https://github.com/LasVegasForTransit/template-basic),
@@ -47,13 +50,12 @@ own token:
 - Every other repository runs the release's own updater, so the release's migrations apply in one
   pass however old the repository's current release is.
 
-A patch release's pull request merges itself once `Validate` passes. GitHub holds the workflow runs
-of a pull request that a workflow's own token opened until someone approves them; `Standard update`
-approves the runs its own update started, so `Validate` runs without anyone clicking. A minor
-release's pull request waits for a maintainer to merge it, because a minor release can change how a
-repository works. A newer release closes the older pull requests it replaces, and an update branch
-that fell behind `main` is rebuilt, unless someone pushed a fix to it. To roll a release out sooner,
-run `Standard update` by hand in each repository's Actions tab.
+Every update pull request merges itself once `Validate` passes: the repository's own checks decide
+whether a release fits it. Only a repository's first adoption waits for a maintainer. GitHub holds
+the workflow runs of a pull request that a workflow's own token opened until someone approves them;
+`Standard update` approves the runs its own update started, so `Validate` runs without anyone
+clicking. A newer release closes the older pull requests it replaces. The daily run also rebuilds an
+update branch that fell behind `main`, unless someone pushed a fix to it.
 
 A workflow's own token may not change workflow files. When a release changes one, such as an
 example's `ci.yml`, the update still opens its pull request without that file, and the run fails and
