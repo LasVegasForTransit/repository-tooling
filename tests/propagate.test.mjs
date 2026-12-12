@@ -8,7 +8,7 @@ import test from 'node:test';
 import {
   applyRelease,
   compareReleases,
-  isPatchUpdate,
+  isAutomaticUpdate,
   latestRelease,
   planOpenUpdates,
   propagationTargets,
@@ -35,12 +35,13 @@ test('every template and consumer receives each release, and the source does not
   }
 });
 
-test('only a patch step merges itself', () => {
-  assert.equal(isPatchUpdate('v0.4.5', 'v0.4.6'), true);
-  assert.equal(isPatchUpdate('v0.4.5', 'v0.5.0'), false);
-  assert.equal(isPatchUpdate('v0.4.5', 'v1.4.6'), false);
-  assert.equal(isPatchUpdate(null, 'v0.4.6'), false);
-  assert.equal(isPatchUpdate('v0.4.6', 'v0.4.6'), false);
+test('every step forward from a vendored release merges itself', () => {
+  assert.equal(isAutomaticUpdate('v0.4.5', 'v0.4.6'), true);
+  assert.equal(isAutomaticUpdate('v0.4.5', 'v0.5.0'), true);
+  assert.equal(isAutomaticUpdate('v0.4.5', 'v1.4.6'), true);
+  assert.equal(isAutomaticUpdate(null, 'v0.4.6'), false);
+  assert.equal(isAutomaticUpdate('v0.4.6', 'v0.4.6'), false);
+  assert.equal(isAutomaticUpdate('v0.4.6', 'v0.4.5'), false);
   assert.match(
     pullRequestBody({ tag: 'v0.5.0', kind: 'consumer', hasNotes: true, automerge: false }),
     /a maintainer merges it/,

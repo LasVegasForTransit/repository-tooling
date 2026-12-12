@@ -69,7 +69,7 @@ test('a branch GitHub deleted is pushed afresh, without hooks, and its held runs
   const push = calls.findIndex((call) => call.includes(' push --force-with-lease'));
   assert.ok(forget !== -1 && forget < push, 'the stale tracking ref is forgotten before the push');
   assert.match(calls[push], /^git -c core\.hooksPath=\/dev\/null push/);
-  assert.ok(calls.includes('gh pr merge 12 --auto --rebase'), 'a patch merges itself');
+  assert.ok(calls.includes('gh pr merge 12 --auto --rebase'), 'a newer release merges itself');
   assert.equal(
     calls.filter((call) => call === 'gh api -X POST repos/{owner}/{repo}/actions/runs/99/approve')
       .length,
