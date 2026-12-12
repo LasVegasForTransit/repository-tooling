@@ -51,6 +51,15 @@ Worker has separate D1 and Durable Object namespaces, and preview cron schedules
 Production activation deploys the same saved bytes and settings, preserving its declared Durable
 Object class and namespace identity.
 
+CI keeps staging behind Access itself when the repository can read a `CLOUDFLARE_ACCESS_API_TOKEN`
+secret, usually an organization secret. That Cloudflare token needs only Access: Apps and Policies
+Edit and Access: Service Tokens Edit. Each staging, candidate, or source run then ensures one
+self-hosted Access application covers the staging host and admits valid service tokens, restoring
+that policy if it was removed. The run mints a two-hour service token, waits until Access admits it
+and still denies anonymous requests, uses it for its checks, and deletes it when the job ends. No
+Access credential is stored. Without the secret, runs use the environment's `CF_ACCESS_CLIENT_ID`
+and `CF_ACCESS_CLIENT_SECRET` as before.
+
 Named deployments update Worker code and bindings without managing custom-domain routes. Existing
 route mappings stay attached to their Workers, so a release does not need zone write access or
 change routing while uploading or activating the saved artifact.
