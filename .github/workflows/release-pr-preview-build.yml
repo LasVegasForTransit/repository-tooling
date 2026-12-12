@@ -61,7 +61,10 @@ jobs:
       - name: Setup Node + pnpm
         uses: ./.github/actions/setup-node-pnpm
       - name: Install validation browser
-        run: pnpm --dir "$VALIDATION_BROWSER_DIRECTORY" exec playwright install --with-deps chromium
+        run: |
+          # Products that drive the browser through playwright-core have no playwright bin.
+          if pnpm --dir "$VALIDATION_BROWSER_DIRECTORY" exec playwright --version >/dev/null 2>&1; then cli=playwright; else cli=playwright-core; fi
+          pnpm --dir "$VALIDATION_BROWSER_DIRECTORY" exec "$cli" install --with-deps chromium
       - name: Build and validate without deployment credentials
         run: pnpm check && pnpm build
       - name: Package upload data

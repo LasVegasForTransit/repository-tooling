@@ -165,7 +165,10 @@ jobs:
         if:
           steps.credentials.outputs.configured == 'true' && (inputs.browser-script != 'none' ||
           inputs.smoke-script != 'api')
-        run: pnpm --dir "$ACCEPTANCE_DIRECTORY" exec playwright install --with-deps chromium
+        run: |
+          # Products that drive the browser through playwright-core have no playwright bin.
+          if pnpm --dir "$ACCEPTANCE_DIRECTORY" exec playwright --version >/dev/null 2>&1; then cli=playwright; else cli=playwright-core; fi
+          pnpm --dir "$ACCEPTANCE_DIRECTORY" exec "$cli" install --with-deps chromium
       - name: Build and validate
         if: steps.credentials.outputs.configured == 'true'
         run: pnpm check
